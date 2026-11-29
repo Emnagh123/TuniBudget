@@ -38,6 +38,7 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [theme, setTheme] = useState("light");
   const [paymentResult, setPaymentResult] = useState(null); // payment made while signing up
+  const [preferredPlanId, setPreferredPlanId] = useState("");
 
   useEffect(() => {
     const title = page === "plan" && user && user.plan !== "premium" ? "Go Premium" : PAGE_TITLES[page];
@@ -90,8 +91,10 @@ export default function App() {
   if (!user) return <AuthPage theme={theme} onThemeToggle={() => setTheme(theme === "light" ? "dark" : "light")} onAuthenticated={handleAuthenticated} />;
 
   // Every navigation clears the result of a payment made during sign-up.
-  function goTo(next) {
+  // options.planId: the plan to preselect in the checkout (from a plan card on the Premium page).
+  function goTo(next, options = {}) {
     setPaymentResult(null);
+    setPreferredPlanId(options.planId || "");
     setPage(next);
   }
 
@@ -110,7 +113,7 @@ export default function App() {
         {page === "history" && <HistoryPage {...shared} />}
         {page === "budgets" && <BudgetsPage {...shared} />}
         {page === "premium" && <PremiumPage {...shared} />}
-        {page === "plan" && <PlanPage {...shared} initialResult={paymentResult} />}
+        {page === "plan" && <PlanPage key={preferredPlanId} {...shared} initialResult={paymentResult} preferredPlanId={preferredPlanId} />}
         {page === "admin" && user.role === "admin" && <AdminPage {...shared} />}
       </main>
       <Toast toast={toast} onClose={() => setToast(null)} />

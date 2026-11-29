@@ -331,7 +331,7 @@ export default function PremiumPage({ user, version, onChange, notify, onUserCha
                 </p>
               )}
               <div className="row premium-status__actions">
-                <button type="button" className="btn btn--primary" disabled={busy !== ""} onClick={() => goTo("plan")}>
+                <button type="button" className="btn btn--primary" disabled={busy !== ""} onClick={() => goTo("plan", { planId: current.planId })}>
                   Renew or change plan
                 </button>
                 {current.status === "active" && (
@@ -392,10 +392,16 @@ export default function PremiumPage({ user, version, onChange, notify, onUserCha
                 <button
                   type="button"
                   className="btn btn--primary btn--block"
-                  disabled={busy !== "" || isPremium}
-                  onClick={() => goTo("plan")}
+                  disabled={busy !== "" || user.role === "admin"}
+                  onClick={() => goTo("plan", { planId: plan._id })}
                 >
-                  {isPremium ? "Already premium" : "Upgrade · " + formatTnd(plan.price)}
+                  {user.role === "admin"
+                    ? "Included for admins"
+                    : !subscription.isPremium
+                      ? "Upgrade · " + formatTnd(plan.amount ?? plan.price)
+                      : current && current.planId === plan._id
+                        ? "Renew this plan · " + formatTnd(plan.amount ?? plan.price)
+                        : "Switch to this plan · " + formatTnd(plan.amount ?? plan.price)}
                 </button>
               </article>
             ))}

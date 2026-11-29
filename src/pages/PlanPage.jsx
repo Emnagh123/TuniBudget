@@ -33,12 +33,12 @@ function paymentTitle(p) {
 // "Go Premium" for free users (plans, comparison and the card checkout) and "My plan" for
 // subscribers (end date, payments, renew with a card, cancel the renewal).
 // initialResult: the payment made during sign-up, shown first as the result screen.
-export default function PlanPage({ user, version, onChange, onUserChange, goTo, initialResult = null }) {
+export default function PlanPage({ user, version, onChange, onUserChange, goTo, initialResult = null, preferredPlanId = "" }) {
   const [mine, setMine] = useState(null); // { isPremium, subscription, payments }
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
 
-  const [pay, setPay] = useState(EMPTY_CHECKOUT); // { planId, card, promo }
+  const [pay, setPay] = useState({ ...EMPTY_CHECKOUT, planId: preferredPlanId }); // { planId, card, promo }
   const [plans, setPlans] = useState(null);
   const [formError, setFormError] = useState("");
   const [paying, setPaying] = useState(false);

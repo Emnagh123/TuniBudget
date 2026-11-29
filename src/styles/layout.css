@@ -286,6 +286,11 @@
 .columns > .stack > :last-child {
   flex-grow: 1;
 }
+/* Forms beside a list (Set a budget, New account, Add an operation, payment): only as tall as
+   their fields, so they never show a large empty area under the button. */
+.columns > .side-form {
+  align-self: start;
+}
 /* A box that keeps its natural height even when it is the last one on the page. */
 .main > .panel--fit:last-child {
   flex-grow: 0;

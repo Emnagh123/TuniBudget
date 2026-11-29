@@ -132,7 +132,7 @@ export function transactionRoutes() {
         categoryName[t.categoryId] || "",
         t.description,
         ((sign * t.amount) / 1000).toFixed(3),
-        (t.balanceAfter / 1000).toFixed(3),
+        Number.isSafeInteger(t.balanceAfter) ? (t.balanceAfter / 1000).toFixed(3) : "", // older records may not have it
       ]);
     }
     res.set("Content-Type", "text/csv; charset=utf-8");
