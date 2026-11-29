@@ -18,7 +18,7 @@ import {
   searchTransactions,
   updateGoal,
 } from "../services/index.js";
-import { currentMonthKey, formatDay, formatDayYear, monthLabel, monthName } from "../utils/dates.js";
+import { currentMonthKey, dayKey, formatDay, formatDayYear, monthLabel, monthName } from "../utils/dates.js";
 import { formatMillimes, formatTnd, parseTndToMillimes } from "../utils/money.js";
 import CategoryBars from "../components/CategoryBars.jsx";
 import DatePicker from "../components/DatePicker.jsx";
@@ -41,7 +41,7 @@ function statusLabel(subscription) {
 
 function reportStart() {
   const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth() - 2, 1).toISOString().slice(0, 10);
+  return dayKey(new Date(now.getFullYear(), now.getMonth() - 2, 1)); // local date, not UTC (Sep 1 stayed Aug 31 in Tunisia)
 }
 
 export default function PremiumPage({ user, version, onChange, notify, onUserChange, goTo }) {
@@ -56,7 +56,7 @@ export default function PremiumPage({ user, version, onChange, notify, onUserCha
   const [premiumError, setPremiumError] = useState("");
 
   const [reportFrom, setReportFrom] = useState(reportStart);
-  const [reportTo, setReportTo] = useState(() => new Date().toISOString().slice(0, 10));
+  const [reportTo, setReportTo] = useState(() => dayKey(new Date()));
   const [report, setReport] = useState(null);
   const [reportError, setReportError] = useState("");
   const [reportBusy, setReportBusy] = useState(false);
@@ -392,11 +392,14 @@ export default function PremiumPage({ user, version, onChange, notify, onUserCha
                 <button
                   type="button"
                   className="btn btn--primary btn--block"
-                  disabled={busy !== "" || user.role === "admin"}
-                  onClick={() => goTo("plan", { planId: plan._id })}
+                  disabled={busy !== ""}
+                  onClick={() =>
+                    // Admins don't buy: their button opens the plan editor on the Admin page.
+                    user.role === "admin" ? goTo("admin", { scrollTo: "plans-admin-title" }) : goTo("plan", { planId: plan._id })
+                  }
                 >
                   {user.role === "admin"
-                    ? "Included for admins"
+                    ? "Edit price and benefits"
                     : !subscription.isPremium
                       ? "Upgrade · " + formatTnd(plan.amount ?? plan.price)
                       : current && current.planId === plan._id

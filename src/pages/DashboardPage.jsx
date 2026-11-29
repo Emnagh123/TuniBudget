@@ -110,16 +110,9 @@ export default function DashboardPage({ user, version, goTo }) {
         <section className="hero" aria-label="Total balance">
           <StarPattern id="hero-pattern" />
           <div className="hero__top">
-            <p className="hero__label">Total balance across {activeAccounts.length} {activeAccounts.length === 1 ? "account" : "accounts"}</p>
-            <BigMoney millimes={total} size={64} />
-            <p className="hero__delta">
-              {formatTnd(summary.net, { signed: true })} since {monthName(month)} 1
-            </p>
-          </div>
-
-          <div className="hero__bottom">
-            <div className="hero__chart-head">
-              <p className="hero__label">Balance over the last {days} days</p>
+            {/* The time range of the chart sits at the top right of the card. */}
+            <div className="hero__head">
+              <p className="hero__label">Total balance across {activeAccounts.length} {activeAccounts.length === 1 ? "account" : "accounts"}</p>
               <div className="segmented segmented--on-dark" role="group" aria-label="Time range">
                 {RANGES.map((range) => {
                   const locked = !user.perks.chartDays.includes(range);
@@ -138,6 +131,16 @@ export default function DashboardPage({ user, version, goTo }) {
                   );
                 })}
               </div>
+            </div>
+            <BigMoney millimes={total} size={64} />
+            <p className="hero__delta">
+              {formatTnd(summary.net, { signed: true })} since {monthName(month)} 1
+            </p>
+          </div>
+
+          <div className="hero__bottom">
+            <div className="hero__chart-head">
+              <p className="hero__label">Balance over the last {days} days</p>
             </div>
             <BalanceChart points={history.points} />
             <ul className="hero__chips">

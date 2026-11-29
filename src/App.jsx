@@ -39,6 +39,7 @@ export default function App() {
   const [theme, setTheme] = useState("light");
   const [paymentResult, setPaymentResult] = useState(null); // payment made while signing up
   const [preferredPlanId, setPreferredPlanId] = useState("");
+  const [scrollTarget, setScrollTarget] = useState("");
 
   useEffect(() => {
     const title = page === "plan" && user && user.plan !== "premium" ? "Go Premium" : PAGE_TITLES[page];
@@ -58,6 +59,22 @@ export default function App() {
       .catch(() => setUser(null))
       .finally(() => setChecking(false));
   }, []);
+
+  // Waits (up to 4 s) for the target section to appear, then scrolls to it.
+  useEffect(() => {
+    if (!scrollTarget) return undefined;
+    let tries = 0;
+    const timer = setInterval(() => {
+      const el = document.getElementById(scrollTarget);
+      tries += 1;
+      if (el || tries > 40) {
+        clearInterval(timer);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        setScrollTarget("");
+      }
+    }, 100);
+    return () => clearInterval(timer);
+  }, [scrollTarget, page]);
 
   function refresh() {
     setVersion((v) => v + 1);
@@ -92,11 +109,14 @@ export default function App() {
 
   // Every navigation clears the result of a payment made during sign-up.
   // options.planId: the plan to preselect in the checkout (from a plan card on the Premium page).
+  // options.scrollTo: the id of a section to bring on screen once the page has loaded.
   function goTo(next, options = {}) {
     setPaymentResult(null);
     setPreferredPlanId(options.planId || "");
+    setScrollTarget(options.scrollTo || "");
     setPage(next);
   }
+
 
   const shared = { user, version, onChange: refresh, notify, goTo, onUserChange: handleUserChange };
 

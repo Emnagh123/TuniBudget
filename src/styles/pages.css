@@ -1196,3 +1196,12 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Dashboard card: "Total balance" on the left, the 30 / 90 / 365 days switch on the right. */
+.hero__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
