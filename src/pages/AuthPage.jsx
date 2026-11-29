@@ -56,6 +56,13 @@ export default function AuthPage({ theme, onThemeToggle, onAuthenticated }) {
     setError("");
   }
 
+  // Choosing the type of user (Free or Premium) plays the diagonal sweep, like switching forms.
+  function choosePlan(next) {
+    if (next !== plan) setSwitches(switches + 1);
+    setPlan(next);
+    setError("");
+  }
+
   function switchMode(next) {
     if (next !== mode) setSwitches(switches + 1); // replays the diagonal sweep
     setMode(next);
@@ -138,7 +145,7 @@ export default function AuthPage({ theme, onThemeToggle, onAuthenticated }) {
 
       <section className="auth__panel">
         <ThemeToggle theme={theme} onToggle={onThemeToggle} />
-        <form key={mode} className="auth__form auth__form--enter" onSubmit={submit} noValidate>
+        <form key={mode + "-" + plan} className="auth__form auth__form--enter" onSubmit={submit} noValidate>
           {showTabs && (
             <div className="auth__tabs" role="group" aria-label="Choose an action">
               <button type="button" aria-pressed={isLogin} onClick={() => switchMode("login")}>
@@ -197,12 +204,12 @@ export default function AuthPage({ theme, onThemeToggle, onAuthenticated }) {
           {mode === "register" && (
             <fieldset className="plan-pick">
               <legend>Choose your plan</legend>
-              <button type="button" className="plan-pick__option" aria-pressed={plan === "free"} onClick={() => setPlan("free")}>
+              <button type="button" className="plan-pick__option" aria-pressed={plan === "free"} onClick={() => choosePlan("free")}>
                 <span className="plan-pick__name">Free</span>
                 <span className="plan-pick__price">0 TND</span>
                 <span className="plan-pick__perk">3 accounts · 3 months of history</span>
               </button>
-              <button type="button" className="plan-pick__option plan-pick__option--premium" aria-pressed={plan === "premium"} onClick={() => setPlan("premium")}>
+              <button type="button" className="plan-pick__option plan-pick__option--premium" aria-pressed={plan === "premium"} onClick={() => choosePlan("premium")}>
                 <span className="plan-pick__name">
                   Premium <span className="premium-badge">Best value</span>
                 </span>
