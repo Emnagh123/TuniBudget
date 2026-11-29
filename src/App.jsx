@@ -106,7 +106,9 @@ export default function App() {
         Skip to content
       </a>
       <NavBar user={user} page={page} theme={theme} onThemeToggle={() => setTheme(theme === "light" ? "dark" : "light")} onNavigate={goTo} onLogout={handleLogout} />
-      <main className="main" id="content">
+      {/* Page change: a diagonal green panel sweeps across, then the new page comes in (styles: "motion" in pages.css). */}
+      <div key={"wipe-" + page} className="page-wipe" aria-hidden="true" />
+      <main key={"main-" + page} className="main main--enter" id="content">
         {page === "dashboard" && <DashboardPage {...shared} />}
         {page === "accounts" && <AccountsPage {...shared} />}
         {page === "transfer" && <TransferPage {...shared} />}

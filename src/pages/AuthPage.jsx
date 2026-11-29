@@ -34,6 +34,7 @@ export default function AuthPage({ theme, onThemeToggle, onAuthenticated }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [switches, setSwitches] = useState(0); // how many times Log in / Create an account was switched
   // Sign-up only: the plan the new user wants. Premium opens the checkout right after the account
   // is created (the account always starts free; only a payment makes it Premium).
   const [plan, setPlan] = useState("free");
@@ -56,6 +57,7 @@ export default function AuthPage({ theme, onThemeToggle, onAuthenticated }) {
   }
 
   function switchMode(next) {
+    if (next !== mode) setSwitches(switches + 1); // replays the diagonal sweep
     setMode(next);
     setError("");
     setNotice("");
@@ -121,6 +123,7 @@ export default function AuthPage({ theme, onThemeToggle, onAuthenticated }) {
 
   return (
     <div className="auth">
+      {switches > 0 && <div key={switches} className="auth-wipe" aria-hidden="true" />}
       <section className="auth__hero">
         <StarPattern id="auth-pattern" opacity={0.09} />
         <div className="auth__brand">
@@ -135,7 +138,7 @@ export default function AuthPage({ theme, onThemeToggle, onAuthenticated }) {
 
       <section className="auth__panel">
         <ThemeToggle theme={theme} onToggle={onThemeToggle} />
-        <form className="auth__form" onSubmit={submit} noValidate>
+        <form key={mode} className="auth__form auth__form--enter" onSubmit={submit} noValidate>
           {showTabs && (
             <div className="auth__tabs" role="group" aria-label="Choose an action">
               <button type="button" aria-pressed={isLogin} onClick={() => switchMode("login")}>
