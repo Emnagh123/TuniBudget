@@ -18,7 +18,6 @@ import BudgetStatus from "../components/BudgetStatus.jsx";
 import Meter from "../components/Meter.jsx";
 import Icon from "../components/Icon.jsx";
 import { EmptyState, ErrorState, Loading } from "../components/StateMessage.jsx";
-import Icon from "../components/Icon.jsx";
 
 const RANGES = [30, 90, 365]; // 365 days is Premium (the server refuses it on the free plan)
 
