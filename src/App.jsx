@@ -40,7 +40,8 @@ export default function App() {
   const [paymentResult, setPaymentResult] = useState(null); // payment made while signing up
 
   useEffect(() => {
-    document.title = user ? PAGE_TITLES[page] + " - TuniBudget" : "TuniBudget";
+    const title = page === "plan" && user && user.plan !== "premium" ? "Go Premium" : PAGE_TITLES[page];
+    document.title = user ? title + " - TuniBudget" : "TuniBudget";
   }, [user, page]);
 
   useEffect(() => {
