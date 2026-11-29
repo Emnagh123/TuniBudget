@@ -1170,3 +1170,29 @@
 .input[aria-invalid="true"] {
   border-color: var(--red);
 }
+
+/* Admin: "Give a plan to" row — user, plan and the button on one line, all the same height */
+.grant-form {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: end;
+}
+.grant-form select.input {
+  height: 46px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.grant-form__submit {
+  height: 46px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .grant-form {
+    grid-template-columns: 1fr;
+  }
+}

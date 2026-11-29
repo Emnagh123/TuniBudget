@@ -169,7 +169,7 @@ export default function AdminSubscriptions({ version, users, notify, onChange })
         )}
 
         <form
-          className="filters columns--gap-top"
+          className="grant-form columns--gap-top"
           onSubmit={(event) => {
             event.preventDefault();
             run("grant", () => grantSubscription(grantUserId, grantPlanId), "Subscription granted.");
@@ -191,7 +191,7 @@ export default function AdminSubscriptions({ version, users, notify, onChange })
               ))}
             </select>
           </label>
-          <button type="submit" className="btn btn--primary" disabled={busy !== "" || !grantUserId || !grantPlanId}>
+          <button type="submit" className="btn btn--primary grant-form__submit" disabled={busy !== "" || !grantUserId || !grantPlanId}>
             Grant subscription
           </button>
         </form>
