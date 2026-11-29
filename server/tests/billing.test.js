@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkCard, luhn } from "../card.js";
-import { extendPremium, historyStart, perksOf, planOf } from "../plans.js";
+import { historyStart, perksOf, planOf } from "../plans.js";
+import { paymentStatus, publicPayment } from "../subscriptions.js";
 import { csvCell } from "../routes/transactions.js";
 import { discounted } from "../offers.js";
 
@@ -16,12 +17,12 @@ const now = new Date(2026, 10, 27); // 27 Nov 2026
 const card = (extra = {}) => ({ number: "4242 4242 4242 4242", expMonth: "12", expYear: "30", cvc: "123", holder: "Amine Ben Ali", ...extra });
 
 test("plan: free by default, premium while paid, admins always premium", () => {
-  assert.equal(planOf({ role: "user" }, now), "free");
-  assert.equal(planOf({ role: "user", premiumUntil: new Date(2026, 11, 1) }, now), "premium");
-  assert.equal(planOf({ role: "user", premiumUntil: new Date(2026, 10, 1) }, now), "free"); // expired
-  assert.equal(planOf({ role: "admin" }, now), "premium");
-  assert.equal(perksOf({ role: "user" }, now).maxOpenAccounts, 3);
-  assert.deepEqual(perksOf({ role: "admin" }, now).chartDays, [30, 90, 365]);
+  assert.equal(planOf({ role: "user" }), "free");
+  assert.equal(planOf({ role: "user", isPremium: true }), "premium"); // an active subscription
+  assert.equal(planOf({ role: "user", isPremium: false }), "free");
+  assert.equal(planOf({ role: "admin" }), "premium");
+  assert.equal(perksOf({ role: "user" }).maxOpenAccounts, 3);
+  assert.deepEqual(perksOf({ role: "admin" }).chartDays, [30, 90, 365]);
 });
 
 test("plan: free history starts on the 1st of the month two months back", () => {
@@ -29,9 +30,15 @@ test("plan: free history starts on the 1st of the month two months back", () => 
   assert.equal(historyStart(perksOf({ role: "admin" }, now), now), null);
 });
 
-test("plan: paying early adds to the time that is left", () => {
-  assert.deepEqual(extendPremium(null, 1, now), new Date(2026, 11, 27));
-  assert.deepEqual(extendPremium(new Date(2026, 11, 10), 12, now), new Date(2027, 11, 10));
+test("payments: older records are shown safely, never with the full card", () => {
+  assert.equal(paymentStatus("succeeded"), "paid");
+  assert.equal(paymentStatus("declined"), "declined");
+  const old = publicPayment({ _id: "pay_x", amount: 120000, status: "succeeded" });
+  assert.equal(old.card, null);
+  assert.equal(old.status, "paid");
+  const p = publicPayment({ _id: "pay_y", amount: 9000, interval: "year", status: "succeeded", card: { brand: "Visa", last4: "4242" }, holder: "A" });
+  assert.equal(p.interval, "yearly");
+  assert.equal("holder" in p, false);
 });
 
 test("card: Luhn catches a typo", () => {

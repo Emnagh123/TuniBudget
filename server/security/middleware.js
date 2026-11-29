@@ -4,6 +4,7 @@ import { collections } from "../db.js";
 import { sendError } from "../errors.js";
 import { audit } from "./audit.js";
 import { readSession } from "./sessions.js";
+import { subscriptionState } from "../subscriptions.js";
 
 const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
 
@@ -96,7 +97,26 @@ export async function requireAuth(req, res, next) {
   const user = await collections.users.findOne({ _id: session.userId }, { projection: { passwordHash: 0 } });
   if (!user || user.disabled) return sendError(res, "UNAUTHENTICATED", "Your session has ended. Please log in again.");
   req.session = session;
-  req.user = user;
+  // Premium is read from the subscriptions collection on every request (never from the browser).
+  const state = await subscriptionState(user._id);
+  req.user = { ...user, isPremium: state.isPremium };
+  req.subscription = state.subscription;
+  next();
+}
+
+/**
+ * Premium routes. Access is read from the subscriptions collection on every request, so an
+ * expired, cancelled (past its end date) or suspended subscription loses premium at once, even
+ * if the browser still shows the premium buttons.
+ */
+export async function requirePremium(req, res, next) {
+  const state = await subscriptionState(req.user._id);
+  // Admins have every Premium feature without a subscription.
+  if (!state.isPremium && req.user.role !== "admin") {
+    audit(req, "premium_denied", { level: "warn" });
+    return sendError(res, "PREMIUM_REQUIRED", "This feature needs an active Premium subscription.");
+  }
+  req.subscription = state.subscription;
   next();
 }
 

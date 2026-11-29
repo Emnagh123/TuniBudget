@@ -11,6 +11,7 @@ import HistoryPage from "./pages/HistoryPage.jsx";
 import BudgetsPage from "./pages/BudgetsPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
 import PremiumPage from "./pages/PremiumPage.jsx";
+import PlanPage from "./pages/PlanPage.jsx";
 
 const PAGE_TITLES = {
   dashboard: "Dashboard",
@@ -19,6 +20,7 @@ const PAGE_TITLES = {
   history: "History",
   budgets: "Budgets",
   premium: "Premium",
+  plan: "My plan",
   admin: "Admin",
 };
 
@@ -67,7 +69,13 @@ export default function App() {
   function handleAuthenticated(authenticatedUser, { goPremium = false, paymentResult: result = null } = {}) {
     setUser(authenticatedUser);
     setPaymentResult(result);
-    setPage(goPremium ? "premium" : "dashboard");
+    setPage(goPremium ? "plan" : "dashboard");
+    refresh();
+  }
+
+  // A subscription change alters the role shown in the navigation; reload the user from the API.
+  function handleUserChange(nextUser) {
+    if (nextUser) setUser(nextUser);
     refresh();
   }
 
@@ -80,13 +88,13 @@ export default function App() {
   if (checking) return <Loading label="Opening TuniBudget" />;
   if (!user) return <AuthPage theme={theme} onThemeToggle={() => setTheme(theme === "light" ? "dark" : "light")} onAuthenticated={handleAuthenticated} />;
 
-  // onUserChange: after a payment the plan changes, so the new user (with its perks) replaces the old one.
+  // Every navigation clears the result of a payment made during sign-up.
   function goTo(next) {
     setPaymentResult(null);
     setPage(next);
   }
 
-  const shared = { user, version, onChange: refresh, notify, goTo, onUserChange: setUser };
+  const shared = { user, version, onChange: refresh, notify, goTo, onUserChange: handleUserChange };
 
   return (
     <>
@@ -100,7 +108,8 @@ export default function App() {
         {page === "transfer" && <TransferPage {...shared} />}
         {page === "history" && <HistoryPage {...shared} />}
         {page === "budgets" && <BudgetsPage {...shared} />}
-        {page === "premium" && <PremiumPage {...shared} initialResult={paymentResult} />}
+        {page === "premium" && <PremiumPage {...shared} />}
+        {page === "plan" && <PlanPage {...shared} initialResult={paymentResult} />}
         {page === "admin" && user.role === "admin" && <AdminPage {...shared} />}
       </main>
       <Toast toast={toast} onClose={() => setToast(null)} />

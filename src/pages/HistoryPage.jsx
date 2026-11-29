@@ -142,7 +142,7 @@ export default function HistoryPage({ user, version, onChange, notify, goTo }) {
             {exporting ? "Exporting…" : "Export CSV"}
           </button>
         ) : (
-          <button type="button" className="btn btn--locked" onClick={() => goTo("premium")} title="Premium feature">
+          <button type="button" className="btn btn--locked" onClick={() => goTo("plan")} title="Premium feature">
             <Icon name="lock" />
             Export CSV
           </button>

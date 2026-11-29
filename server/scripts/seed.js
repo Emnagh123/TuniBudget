@@ -4,6 +4,7 @@
 import { loadConfig } from "../config.js";
 import { client, collections, connect } from "../db.js";
 import { hashPassword } from "../security/password.js";
+import { addDays, ensureDefaultPlans } from "../subscriptions.js";
 import * as seed from "../../src/data.js";
 
 const DEMO_PASSWORD = "demo1234";
@@ -27,7 +28,7 @@ try {
     process.exit(1);
   }
   if (reset) {
-    for (const name of ["users", "accounts", "categories", "transactions", "budgets", "sessions", "passwordResets", "loginThrottle", "idempotencyKeys", "payments", "offers"]) {
+    for (const name of ["users", "accounts", "categories", "transactions", "budgets", "sessions", "passwordResets", "loginThrottle", "idempotencyKeys", "payments", "offers", "subscriptions", "subscriptionEvents", "savingsGoals"]) {
       await collections[name].deleteMany({});
     }
   }
@@ -45,8 +46,6 @@ try {
 
   const passwordHash = await hashPassword(DEMO_PASSWORD);
   const now = new Date();
-  const yearLater = new Date(now);
-  yearLater.setFullYear(yearLater.getFullYear() + 1);
   await collections.users.insertMany(
     seed.users.map((u) => ({
       _id: u._id,
@@ -54,9 +53,6 @@ try {
       email: u.email,
       passwordHash,
       role: "user",
-      plan: u._id === PREMIUM_DEMO ? "premium" : "free",
-      premiumUntil: u._id === PREMIUM_DEMO ? yearLater : null,
-      premiumSince: u._id === PREMIUM_DEMO ? now : null,
       createdAt: now,
       passwordChangedAt: now,
     }))
@@ -78,18 +74,59 @@ try {
     createdAt: now,
     createdBy: DEMO_ADMIN._id,
   });
+  // Amine's Premium: a yearly subscription paid with the Visa test card (one payment, one event).
+  await ensureDefaultPlans();
+  const yearly = await collections.subscriptionPlans.findOne({ _id: "plan_yearly" });
+  const yearEnd = addDays(now, yearly.days);
   await collections.payments.insertOne({
     _id: "pay_seed_amine",
     userId: PREMIUM_DEMO,
-    plan: "premium",
-    interval: "yearly",
-    amount: 99_000,
+    subscriptionId: "sub_seed_amine",
+    planId: yearly._id,
+    planName: yearly.name,
+    interval: yearly.interval,
+    amount: yearly.price,
+    originalAmount: yearly.price,
+    offer: null,
     currency: "TND",
-    status: "paid",
+    provider: "test",
+    providerRef: "test_seed",
+    status: "succeeded",
     card: { brand: "Visa", last4: "4242" },
     holder: "Amine Ben Salah",
-    periodEnd: yearLater,
+    testMode: true,
+    periodEnd: yearEnd,
+    paidAt: now,
     createdAt: now,
+  });
+  await collections.subscriptions.insertOne({
+    _id: "sub_seed_amine",
+    userId: PREMIUM_DEMO,
+    planId: yearly._id,
+    planCode: yearly.code,
+    planName: yearly.name,
+    price: yearly.price,
+    currency: "TND",
+    interval: yearly.interval,
+    days: yearly.days,
+    status: "active",
+    startedAt: now,
+    expiresAt: yearEnd,
+    autoRenew: true,
+    cancelledAt: null,
+    suspendedAt: null,
+    lastPaymentId: "pay_seed_amine",
+    createdAt: now,
+    updatedAt: now,
+  });
+  await collections.subscriptionEvents.insertOne({
+    _id: "sev_seed_amine",
+    userId: PREMIUM_DEMO,
+    subscriptionId: "sub_seed_amine",
+    type: "purchased",
+    at: now,
+    actorId: null,
+    details: { planId: yearly._id, paymentId: "pay_seed_amine", testMode: true },
   });
   await collections.accounts.insertMany(
     seed.accounts.map((a) => ({ ...a, balance: balances[a._id], closedAt: a.closedAt ? new Date(a.closedAt) : null, createdAt: now }))

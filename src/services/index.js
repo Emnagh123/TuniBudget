@@ -7,5 +7,37 @@ export { getCategories, getTransactions, addOperation, exportTransactionsCsv } f
 export { planTransferSteps, transfer } from "./transfers.js";
 export { getBudgets, setBudget, removeBudget, copyPreviousBudgets } from "./budgets.js";
 export { getMonthSummary, getSpendingByCategory, getBalanceHistory } from "./analytics.js";
-export { getSecuritySummary, getAdminUsers, getAdminPayments, getAdminOffers, createOffer, setOfferActive, getAuditLogs, revokeUserSessions, setUserDisabled } from "./admin.js";
-export { getPlans, getQuote, getMyBilling, checkout, cancelPremium } from "./billing.js";
+export {
+  getSecuritySummary,
+  getAdminUsers,
+  getAdminPayments,
+  getAdminOffers,
+  createOffer,
+  setOfferActive,
+  getAuditLogs,
+  revokeUserSessions,
+  setUserDisabled,
+  getAdminSubscriptionStats,
+  getAdminSubscriptions,
+  suspendAdminSubscription,
+  activateAdminSubscription,
+  deactivateAdminSubscription,
+  grantSubscription,
+  getAdminPlans,
+  createAdminPlan,
+  updateAdminPlan,
+} from "./admin.js";
+export { getSubscriptionPlans, getQuote, getMySubscription, checkout, renewSubscription, cancelSubscription } from "./subscriptions.js";
+export {
+  getPremiumAnalytics,
+  getYearComparison,
+  getInsights,
+  searchTransactions,
+  getReport,
+  downloadReport,
+  getGoals,
+  createGoal,
+  updateGoal,
+  contributeToGoal,
+  removeGoal,
+} from "./premium.js";

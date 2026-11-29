@@ -3,11 +3,11 @@
 // An offer is a percentage off the Premium price:
 //   - with a code (e.g. RAMADAN30): the user types it at checkout;
 //   - without a code ("automatic"): applied by itself to everyone, or to one chosen user.
-// It can be limited to monthly or yearly, to a date range and to a number of uses.
+// It can be limited to monthly or yearly plans, to a date range and to a number of uses.
+// The price it applies to is the subscription plan's price (admin-editable, server/subscriptions.js).
 // The discount is always computed here, on the server, from the stored offer.
 import { collections } from "./db.js";
 import { ApiError } from "./errors.js";
-import { PRICES } from "./plans.js";
 
 export const CODE_PATTERN = /^[A-Z0-9]{3,20}$/;
 
@@ -47,11 +47,18 @@ export async function findOffer({ code, interval, userId, now = new Date(), sess
   return usable[0] || null;
 }
 
-/** { interval, originalAmount, amount, offer } — the price the user will pay. */
-export async function quote({ interval, code, userId, session }) {
-  const originalAmount = PRICES[interval].amount;
+/** "monthly" or "yearly": how an offer names a plan's billing period. */
+export function intervalOf(plan) {
+  return plan.interval === "year" ? "yearly" : "monthly";
+}
+
+/** { planId, interval, originalAmount, amount, offer } — the price the user will pay for this plan. */
+export async function quote({ plan, code, userId, session }) {
+  const interval = intervalOf(plan);
+  const originalAmount = plan.price;
   const offer = await findOffer({ code, interval, userId, session });
   return {
+    planId: plan._id,
     interval,
     originalAmount,
     amount: offer ? discounted(originalAmount, offer.percentOff) : originalAmount,

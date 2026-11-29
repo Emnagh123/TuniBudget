@@ -5,6 +5,7 @@ import https from "node:https";
 import { loadConfig } from "./config.js";
 import { client, connect } from "./db.js";
 import { createApp } from "./app.js";
+import { ensureDefaultPlans } from "./subscriptions.js";
 import { configureAudit } from "./security/audit.js";
 import { configureSessions } from "./security/sessions.js";
 import { configureMailer } from "./mailer.js";
@@ -16,6 +17,7 @@ configureMailer(config);
 
 try {
   await connect(config);
+  await ensureDefaultPlans(); // the two default subscription plans exist even without `npm run migrate`
 } catch (err) {
   console.error("[db] Cannot use MongoDB: " + err.message);
   process.exit(1);

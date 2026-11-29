@@ -164,7 +164,7 @@ export default function BudgetsPage({ user, version, onChange, notify, goTo }) {
               {copying ? "Copying…" : "Copy last month"}
             </button>
           ) : (
-            <button type="button" className="btn btn--small btn--locked" onClick={() => goTo("premium")} title="Premium feature">
+            <button type="button" className="btn btn--small btn--locked" onClick={() => goTo("plan")} title="Premium feature">
               <Icon name="lock" />
               Copy last month
             </button>

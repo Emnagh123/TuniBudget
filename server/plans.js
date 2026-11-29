@@ -1,15 +1,11 @@
-// The plans and what each one allows. This file is the single source of truth: the routes
-// enforce these limits on the server, and the browser only shows them (a hidden button is not
-// a security check).
+// What each plan allows. This file is the single source of truth for the free-plan limits: the
+// routes enforce them on the server, and the browser only shows them (a hidden button is not a
+// security check). Whether a user is Premium comes from the subscriptions collection
+// (server/subscriptions.js); requireAuth stores it on req.user.isPremium for every request.
 //
-//   free     0 TND                      the default for every new account
-//   premium  9.900 TND/month, 99 TND/year  paid with the simulated checkout (routes/billing.js)
+//   free     the default for every new account
+//   premium  an active subscription (prices and durations are the admin-editable plans)
 //   admins get every Premium feature without paying.
-
-export const PRICES = {
-  monthly: { amount: 9_900, months: 1, label: "Monthly" }, // millimes: 9.900 TND
-  yearly: { amount: 99_000, months: 12, label: "Yearly" }, // 99.000 TND (2 months free)
-};
 
 const PERKS = {
   free: {
@@ -30,29 +26,20 @@ const PERKS = {
   },
 };
 
-/** "premium" while a paid period is running (or for admins), otherwise "free". */
-export function planOf(user, now = new Date()) {
+/** "premium" for admins and users with an active subscription, otherwise "free". */
+export function planOf(user) {
   if (!user) return "free";
-  if (user.role === "admin") return "premium";
-  return user.premiumUntil && new Date(user.premiumUntil) > now ? "premium" : "free";
+  return user.role === "admin" || user.isPremium ? "premium" : "free";
 }
 
-export function perksOf(user, now) {
-  return PERKS[planOf(user, now)];
+export function perksOf(user) {
+  return PERKS[planOf(user)];
 }
 
 /** First day of the oldest month a free user may see, e.g. Sep 1 when today is in November. */
 export function historyStart(perks, now = new Date()) {
   if (!perks.historyMonths) return null;
   return new Date(now.getFullYear(), now.getMonth() - (perks.historyMonths - 1), 1);
-}
-
-/** The new end of the paid period: added to what is left, so paying early never loses days. */
-export function extendPremium(currentUntil, months, now = new Date()) {
-  const start = currentUntil && new Date(currentUntil) > now ? new Date(currentUntil) : now;
-  const end = new Date(start);
-  end.setMonth(end.getMonth() + months);
-  return end;
 }
 
 export function monthKeyOf(date = new Date()) {

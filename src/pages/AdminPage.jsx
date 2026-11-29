@@ -14,6 +14,7 @@ function offerStatus(o) {
   return { label: "Live", badge: "badge--ok" };
 }
 import Icon from "../components/Icon.jsx";
+import AdminSubscriptions from "../components/AdminSubscriptions.jsx";
 import { EmptyState, ErrorState, Loading } from "../components/StateMessage.jsx";
 
 const LEVELS = [
@@ -458,7 +459,7 @@ export default function AdminPage({ user, version, onChange, notify }) {
                       {p.user ? p.user.fullName : "Deleted user"}
                       {p.user && <span className="muted small"> · {p.user.email}</span>}
                     </td>
-                    <td>{p.interval ? "Premium " + p.interval : "Premium"}</td>
+                    <td>{p.planName || (p.interval ? "Premium " + p.interval : "Premium")}</td>
                     <td className="nowrap">
                       {p.card ? (
                         <>
@@ -483,6 +484,7 @@ export default function AdminPage({ user, version, onChange, notify }) {
           </div>
         )}
       </section>
+      <AdminSubscriptions version={version} users={users} notify={notify} onChange={onChange} />
 
       <section className="panel columns--gap-top" aria-labelledby="admin-log-title">
         <div className="panel__head">

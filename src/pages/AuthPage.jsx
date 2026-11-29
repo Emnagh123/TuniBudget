@@ -15,6 +15,13 @@ const TITLES = {
 
 const SUBMIT_LABELS = { login: "Log in", register: "Create my account", forgot: "Send the reset link", reset: "Save my new password" };
 
+// Development only: the seeder creates these accounts with a known password.
+const DEMO_ACCOUNTS = [
+  { label: "Admin demo", email: "admin@demo.com", password: "AdminDemo123!" },
+  { label: "Premium demo", email: "premium@demo.com", password: "PremiumDemo123!" },
+  { label: "Free user demo", email: "user@demo.com", password: "UserDemo123!" },
+];
+
 // The reset link looks like https://app/?reset=<token>. Read once when the page opens.
 function tokenFromUrl() {
   return new URLSearchParams(window.location.search).get("reset") || "";
@@ -31,7 +38,7 @@ export default function AuthPage({ theme, onThemeToggle, onAuthenticated }) {
   // is created (the account always starts free; only a payment makes it Premium).
   const [plan, setPlan] = useState("free");
   const [pay, setPay] = useState(EMPTY_CHECKOUT); // { interval, card, promo }
-  const [prices, setPrices] = useState(null);
+  const [plans, setPlans] = useState(null);
   const wantsPremium = mode === "register" && plan === "premium";
 
   // Remove the token from the address bar, so it is not kept in the history or shared by mistake.
@@ -77,7 +84,7 @@ export default function AuthPage({ theme, onThemeToggle, onAuthenticated }) {
         // The account exists now; pay for Premium with the card typed in the same form.
         // Paid or not, the next screen is the payment result (a failed payment leaves a Free account).
         try {
-          const paid = await checkout({ interval: pay.interval, card: cardPayload(pay.card), promoCode: pay.promo ? pay.promo.code : "" });
+          const paid = await checkout({ planId: pay.planId, card: cardPayload(pay.card), promoCode: pay.promo ? pay.promo.code : "" });
           onAuthenticated(paid.user, { goPremium: true, paymentResult: { ok: true, payment: paid.payment } });
         } catch (payErr) {
           onAuthenticated(result.user, { goPremium: true, paymentResult: { ok: false, message: payErr.message, card: payErr.card || null } });
@@ -99,12 +106,12 @@ export default function AuthPage({ theme, onThemeToggle, onAuthenticated }) {
     setBusy(false);
   }
 
-  async function tryDemo() {
+  async function tryDemo(email, password) {
     setError("");
     setNotice("");
     setBusy(true);
     try {
-      const result = await login("amine@tunibudget.tn", "demo1234");
+      const result = await login(email, password);
       onAuthenticated(result.user);
     } catch (err) {
       setError(err.message);
@@ -196,8 +203,8 @@ export default function AuthPage({ theme, onThemeToggle, onAuthenticated }) {
                 <span className="plan-pick__name">
                   Premium <span className="premium-badge">Best value</span>
                 </span>
-                <span className="plan-pick__price">from 9.900 TND / month</span>
-                <span className="plan-pick__perk">Unlimited accounts · full history · CSV</span>
+                <span className="plan-pick__price">Monthly or yearly</span>
+                <span className="plan-pick__perk">Unlimited accounts · analytics · goals · reports</span>
               </button>
             </fieldset>
           )}
@@ -211,7 +218,7 @@ export default function AuthPage({ theme, onThemeToggle, onAuthenticated }) {
                   setPay(next);
                   setError("");
                 }}
-                onPrices={setPrices}
+                onPlans={setPlans}
                 loggedIn={false}
                 idPrefix="signup-card"
               />
@@ -226,14 +233,18 @@ export default function AuthPage({ theme, onThemeToggle, onAuthenticated }) {
           )}
 
           <button type="submit" className="btn btn--primary btn--block" disabled={busy}>
-            {busy ? "Please wait…" : wantsPremium ? "Start Premium" + (prices ? " · " + formatTnd(priceFor(prices, pay).amount) : "") : SUBMIT_LABELS[mode]}
+            {busy ? "Please wait…" : wantsPremium ? "Start Premium" + (plans && priceFor(plans, pay) ? " · " + formatTnd(priceFor(plans, pay).amount) : "") : SUBMIT_LABELS[mode]}
           </button>
 
           {showDemoLogin && (
             <>
-              <button type="button" className="btn btn--block" onClick={tryDemo} disabled={busy}>
-                Try the demo account
-              </button>
+              <div className="auth__demo-grid">
+                {DEMO_ACCOUNTS.map((account) => (
+                  <button key={account.email} type="button" className="btn btn--small" onClick={() => tryDemo(account.email, account.password)} disabled={busy}>
+                    {account.label}
+                  </button>
+                ))}
+              </div>
               <p className="auth__demo-note">Explore TuniBudget with a ready-made account full of sample data.</p>
             </>
           )}

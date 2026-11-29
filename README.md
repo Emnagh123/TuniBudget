@@ -33,7 +33,9 @@ You need [Node.js](https://nodejs.org/) 20.12 or newer and a MongoDB database **
 npm install
 cp .env.example .env      # then fill in MONGODB_URI and SESSION_SECRET
 npm run check-env         # checks the .env without starting anything
+npm run migrate           # creates the subscription collections, indexes and default plans
 npm run seed              # loads the demo data into MongoDB
+npm run seed:demo         # creates/refreshes the three role demo accounts (admin, premium, free)
 npm run project           # starts the API (port 4000) and the app (http://localhost:5173)
 ```
 
@@ -51,6 +53,8 @@ Other scripts:
 | --- | --- |
 | `npm run build` | production build of the front-end into `dist/` |
 | `npm start` | starts the API alone; it also serves `dist/` (production) |
+| `npm run migrate` | non-destructive migration: new collections, indexes and the two default plans |
+| `npm run seed:demo` | creates/refreshes only the three role demo accounts (refused in production) |
 | `npm run seed -- --reset` | wipes the app's collections and reloads the demo data (refused in production) |
 | `npm run make-admin -- email` | gives the admin role to a registered user (`--remove` to take it back) |
 | `npm test` | unit tests of the security building blocks |
@@ -58,30 +62,36 @@ Other scripts:
 
 ### Demo accounts
 
-Password for both: `demo1234`
+The three role accounts are created by `npm run seed:demo` (development only):
 
-| Email | Data |
-| --- | --- |
-| `amine@tunibudget.tn` | **Premium** (paid yearly), 3 accounts, 4 months of history |
-| `salma@tunibudget.tn` | **Free** plan, 2 accounts |
+| Role | Email | Password | What it shows |
+| --- | --- | --- | --- |
+| Admin | `admin@demo.com` | `AdminDemo123!` | Admin tab, security log, user management, subscriptions, plan pricing, payments of each user, discounts and promo codes |
+| Premium | `premium@demo.com` | `PremiumDemo123!` | Active yearly subscription, premium analytics, reports, goals and advanced search |
+| Free user | `user@demo.com` | `UserDemo123!` | Free-plan limits; premium routes are refused by the server until the user upgrades |
 
-**Admin login (development only):** `admin@tunibudget.tn` with password `admin1234`. Admins see an extra **Admin** tab with the security activity, the user list (log a user out everywhere, disable or enable an account) and the security log. To make your own account an admin, register it, then run `npm run make-admin -- you@example.com` and log in again.
+The `npm run seed` accounts: `amine@tunibudget.tn` is **Premium** (yearly subscription paid with the Visa test card), `salma@tunibudget.tn` is on the **free** plan (password `demo1234` for both), and `admin@tunibudget.tn` / `admin1234` is an admin.
 
-In development, **Try the demo account** on the login screen signs in as Amine using the seeded demo data. Run `npm run seed` first; this loads the demo data into your development database. The app opens in light mode by default, and the theme toggle can switch to dark mode.
+The seeder replaces only these three users and their accounts, transactions, budgets, goals, subscriptions, payments and events. Real users are never touched, and the script refuses to run in production.
+
+The older `npm run seed` accounts (`amine@tunibudget.tn` and `salma@tunibudget.tn`, password `demo1234`) still work. In development the login screen also shows one button per role demo account. The app opens in light mode by default, and the theme toggle can switch to dark mode.
+
+**Admin accounts** see an extra **Admin** tab with the security activity, the user list, subscription statistics and management, and plan pricing. To make your own account an admin, register it, then run `npm run make-admin -- you@example.com` and log in again.
 
 In development, "Forgot your password?" prints the reset link in the server console instead of sending an email.
 
 ### Plans: Free, Premium and Admin
 
-| | Free (0 TND) | Premium (9.900 TND/month or 99.000 TND/year) | Admin |
+| | Free (0 TND) | Premium (12.000 TND/month or 120.000 TND/year by default; the admin can change the plans) | Admin |
 | --- | --- | --- | --- |
 | Open accounts | up to 3 | unlimited | unlimited |
 | History | last 3 months | full + CSV export | full + CSV export |
 | Budgets | current month | any month + copy last month | any month + copy last month |
 | Balance chart | 30 / 90 days | 30 / 90 / 365 days | 30 / 90 / 365 days |
-| Extra | | gold Premium badge | Admin page, every user's plan and payments |
+| Premium tools | | analytics, insights, savings goals, reports, advanced search | all of them |
+| Extra | | gold Premium badge | Admin page: subscriptions, plan pricing, every user's payments, offers |
 
-The **Premium** tab has the plans and a **simulated checkout** (no real money). Test cards: `4242 4242 4242 4242` is accepted, `4000 0000 0000 0002` is declined, `4000 0000 0000 9995` has insufficient funds, `9788 0000 0000 0009` is an e-DINAR card (Tunisian card; e-DINAR numbers start with 9788 in this simulation); use any future expiry and any CVC. Each payment (paid or declined) is saved in the `payments` collection with only the card brand and last 4 digits. The price is decided by the server (`server/plans.js`) and every limit is checked by the server, not only hidden in the page.
+Free users have a **Go Premium** tab with the plans and a **simulated card checkout** (no real money); they can also pick Premium and pay while signing up. Premium users and admins have the **Premium** tab (the Premium tools) and reach **My plan** (end date, payments, renew, cancel) from the badge next to their name. Test cards: `4242 4242 4242 4242` is accepted, `4000 0000 0000 0002` is declined, `4000 0000 0000 9995` has insufficient funds, `9788 0000 0000 0009` is an e-DINAR card (Tunisian card; e-DINAR numbers start with 9788 in this simulation); use any future expiry and any CVC. Each payment (paid or declined) is saved in the `payments` collection with only the card brand and last 4 digits. The price comes from the subscription plan stored in the database (minus any offer) and every limit is checked by the server (`server/plans.js`, `server/routes/subscriptions.js`), not only hidden in the page. Premium is read from the `subscriptions` collection on every request.
 
 **Discounts and offers (admin):** on the Admin page an admin creates offers: a percentage off (1 to 100 %), for monthly, yearly or both, with an optional promo code (without a code the discount applies automatically), end date, maximum number of uses and target user (by email). Offers can be paused and restarted. The seed adds the code `WELCOME20` (20 % off). The discount is recomputed on the server inside the payment transaction (`server/offers.js`). The Admin page also shows, for each user, how many payments they made, how much they paid, and the list of their payments.
 
@@ -108,7 +118,13 @@ The **Premium** tab has the plans and a **simulated checkout** (no real money). 
 | **Admin routes** | `/api/admin/*` needs a logged-in user whose role, read from the database on every request, is `admin`, and optionally an IP from `ADMIN_IP_ALLOWLIST`. Others get a 404. Admins are created only from the command line (`npm run make-admin`). Every admin request is logged. |
 | **Headers and errors** | Helmet security headers, `X-Powered-By` removed, `Cache-Control: no-store` on the API, 10 kB body limit, request timeouts, and errors never send a stack trace to the browser. |
 
-Admin endpoints: `GET /api/admin/security-summary`, `GET /api/admin/audit-logs?level=&event=&page=`, `GET /api/admin/users`, `POST /api/admin/users/:id/revoke-sessions`, `POST /api/admin/users/:id/disable`, `POST /api/admin/unlock-login`.
+Admin endpoints: `GET /api/admin/security-summary`, `GET /api/admin/audit-logs?level=&event=&page=`, `GET /api/admin/users`, `POST /api/admin/users/:id/revoke-sessions`, `POST /api/admin/users/:id/disable`, `POST /api/admin/unlock-login`, `GET /api/admin/subscriptions/stats`, `GET /api/admin/subscriptions`, `POST /api/admin/subscriptions/:id/suspend|activate|deactivate`, `POST /api/admin/users/:id/subscription`, `GET|POST /api/admin/plans`, `PATCH /api/admin/plans/:id`.
+
+Subscription endpoints: `GET /api/subscriptions/plans`, `GET /api/subscriptions/me`, `POST /api/subscriptions/checkout`, `POST /api/subscriptions/renew`, `POST /api/subscriptions/cancel`.
+
+Premium endpoints (server-checked on every call): `GET /api/premium/analytics`, `GET /api/premium/comparison`, `GET /api/premium/insights`, `GET /api/premium/search`, `GET /api/premium/reports`, `GET /api/premium/reports/download`, and `GET|POST|PATCH|DELETE /api/premium/goals`.
+
+**Premium access** is read from the `subscriptions` collection, never from the browser: a subscription with status `active` or `cancelled` and `expiresAt` in the future. Cancelling stops the renewal but keeps access until the end date; expiry is processed on the next premium check. The display role (`premium`) is derived from that state, while `users.role` stays `admin` or `user`. With `PAYMENT_MODE=test` (the default) checkout simulates a successful payment and stores every payment with `testMode: true`.
 
 **Before going live**, connect an email provider in `server/mailer.js` (reset emails are only printed in development), and run `npm run audit:deps` regularly.
 
@@ -132,7 +148,7 @@ The transfer runs in `server/routes/transfers.js` as one MongoDB multi-document 
 
 ```
 index.html
-package.json              scripts: project, build, start, seed, make-admin, check-env, test
+package.json              scripts: project, build, start, migrate, seed, seed:demo, make-admin, check-env, test
 vite.config.js            forwards /api to the API in development
 .env.example              every environment variable, documented (copy to .env)
 scripts/dev.js            starts the API and Vite together
@@ -146,8 +162,9 @@ server/
   idempotency.js          one request = one money movement
   mailer.js               password reset email
   security/               password.js, sessions.js, tokens.js, middleware.js, rateLimits.js, audit.js
-  routes/                 auth, accounts, transactions, transfers, budgets, analytics, admin
-  scripts/                seed.js, make-admin.js, check-env.js
+  subscriptions.js        plans, premium state, expiry handling
+  routes/                 auth, accounts, transactions, transfers, budgets, analytics, admin, subscriptions, premium
+  scripts/                migrate.js, seed.js, seed-demo.js, make-admin.js, check-env.js
   tests/                  unit tests (npm test)
 src/
   main.jsx, App.jsx       app shell (restores the session on load)

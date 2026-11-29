@@ -177,6 +177,11 @@
   font-family: inherit;
   font-weight: 600;
 }
+.auth__demo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 8px;
+}
 
 @media (max-width: 860px) {
   .auth {
@@ -616,62 +621,62 @@
   box-shadow: var(--shadow-cta);
 }
 
-.plan-card {
+.tb-plan-card {
   display: flex;
   flex-direction: column;
   gap: 18px;
   border: 1px solid var(--line);
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
-.plan-card:hover {
+.tb-plan-card:hover {
   transform: translateY(-3px);
 }
-.plan-card--premium {
+.tb-plan-card--premium {
   background: var(--hero-gradient);
   color: var(--on-hero);
   border-color: transparent;
 }
-.plan-card--premium .panel__title,
-.plan-card--premium .muted {
+.tb-plan-card--premium .panel__title,
+.tb-plan-card--premium .muted {
   color: var(--on-hero);
 }
-.plan-card--premium .plan-card__list .icon {
+.tb-plan-card--premium .tb-plan-card__list .icon {
   color: var(--cta);
 }
-.plan-card--current {
+.tb-plan-card--current {
   border-color: var(--gold);
   box-shadow: 0 0 0 2px var(--gold), var(--shadow-panel);
 }
-.plan-card__head {
+.tb-plan-card__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
-.plan-card__price {
+.tb-plan-card__price {
   font-weight: 600;
   opacity: 0.9;
 }
-.plan-card__amount {
+.tb-plan-card__amount {
   font-family: var(--font-display);
   font-size: 40px;
   font-weight: 700;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
-.plan-card__list {
+.tb-plan-card__list {
   display: grid;
   gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.plan-card__list li {
+.tb-plan-card__list li {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.plan-card__list .icon {
+.tb-plan-card__list .icon {
   flex: none;
   color: var(--blue);
 }
@@ -1008,7 +1013,8 @@
 }
 
 /* navbar: "Go Premium" tab and the clickable badge */
-.tab--premium {
+/* "Go Premium" tab of free users */
+.tab--upgrade {
   color: var(--gold);
   font-weight: 700;
 }

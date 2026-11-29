@@ -9,22 +9,31 @@ import { loginLimiter, registerLimiter, resetLimiter } from "../security/rateLim
 import { endAllSessions, endSession, startSession } from "../security/sessions.js";
 import { requireAuth } from "../security/middleware.js";
 import { newId, randomToken, sha256 } from "../security/tokens.js";
+import { subscriptionState } from "../subscriptions.js";
 import * as v from "../validate.js";
 import { perksOf, planOf } from "../plans.js";
 
 const MAX_FAILURES = 5;
 const LOCK_MINUTES = 15;
 
-export function publicUser(user) {
-  const plan = planOf(user);
+// The role sent to the browser is a display value derived from the database on every call:
+// admins keep the admin role, a user with an active subscription is "premium", the others "user".
+// `plan` and `perks` say what the user may do (free-plan limits, see server/plans.js); admins
+// have every Premium feature without a subscription.
+export async function publicUser(user) {
+  const state = await subscriptionState(user._id);
+  const baseRole = user.role === "admin" ? "admin" : "user";
+  const withState = { ...user, isPremium: state.isPremium };
   return {
     _id: user._id,
     fullName: user.fullName,
     email: user.email,
-    role: user.role || "user",
-    plan, // "free" or "premium" (admins count as premium)
-    premiumUntil: user.role === "admin" ? null : plan === "premium" ? user.premiumUntil : null,
-    perks: perksOf(user),
+    role: baseRole === "admin" ? "admin" : state.isPremium ? "premium" : "user",
+    baseRole,
+    isPremium: state.isPremium,
+    subscription: state.subscription,
+    plan: planOf(withState), // "free" or "premium"
+    perks: perksOf(withState),
   };
 }
 
@@ -68,8 +77,6 @@ export function authRoutes(config) {
       email: mail,
       passwordHash: await hashPassword(password),
       role: "user", // never taken from the request: admins are made with `npm run make-admin`
-      plan: "free", // becomes "premium" only through a payment (routes/billing.js)
-      premiumUntil: null,
       createdAt: now,
       passwordChangedAt: now,
       lastLoginAt: now, // registering logs the new user in
@@ -94,7 +101,7 @@ export function authRoutes(config) {
     });
     await audit(req, "user_registered", { userId: user._id });
     await startSession(req, res, user);
-    res.status(201).json({ user: publicUser(user) });
+    res.status(201).json({ user: await publicUser(user) });
   });
 
   router.post("/login", loginLimiter, async (req, res) => {
@@ -128,7 +135,7 @@ export function authRoutes(config) {
     await collections.users.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } });
     await startSession(req, res, user);
     await audit(req, "login_succeeded", { userId: user._id });
-    res.json({ user: publicUser(user) });
+    res.json({ user: await publicUser(user) });
   });
 
   router.post("/logout", async (req, res) => {
@@ -136,8 +143,8 @@ export function authRoutes(config) {
     res.status(204).end();
   });
 
-  router.get("/me", requireAuth, (req, res) => {
-    res.json({ user: publicUser(req.user) });
+  router.get("/me", requireAuth, async (req, res) => {
+    res.json({ user: await publicUser(req.user) });
   });
 
   // Step 1: ask for a link. The answer is always the same, so nobody can test which emails exist.

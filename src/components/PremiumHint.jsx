@@ -9,7 +9,7 @@ export default function PremiumHint({ children, goTo, compact = false }) {
     <p className={"premium-hint" + (compact ? " premium-hint--compact" : "")}>
       <Icon name="lock" />
       <span>{children}</span>
-      <button type="button" className="btn btn--small btn--primary" onClick={() => goTo("premium")}>
+      <button type="button" className="btn btn--small btn--primary" onClick={() => goTo("plan")}>
         Go Premium
       </button>
     </p>

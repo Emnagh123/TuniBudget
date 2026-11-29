@@ -8,7 +8,7 @@ import {
   getSpendingByCategory,
   getTransactions,
 } from "../services/index.js";
-import { currentMonthKey, formatDay, monthLabel, monthName } from "../utils/dates.js";
+import { currentMonthKey, formatDay, formatDayYear, monthLabel, monthName } from "../utils/dates.js";
 import { formatMillimes, formatTnd } from "../utils/money.js";
 import { StarPattern } from "../components/StarMark.jsx";
 import { Amount, BigMoney } from "../components/Money.jsx";
@@ -18,6 +18,7 @@ import BudgetStatus from "../components/BudgetStatus.jsx";
 import Meter from "../components/Meter.jsx";
 import Icon from "../components/Icon.jsx";
 import { EmptyState, ErrorState, Loading } from "../components/StateMessage.jsx";
+import Icon from "../components/Icon.jsx";
 
 const RANGES = [30, 90, 365]; // 365 days is Premium (the server refuses it on the free plan)
 
@@ -82,6 +83,30 @@ export default function DashboardPage({ user, version, goTo }) {
         </div>
       </div>
 
+      {user.role === "premium" && (
+        <p className="notice notice--ok" role="status" style={{ marginBottom: 20 }}>
+          <Icon name="check" />
+          <span>
+            Premium is active{user.subscription ? " until " + formatDayYear(user.subscription.expiresAt) : ""}.
+            <button type="button" className="link-button" style={{ marginLeft: 8 }} onClick={() => goTo("plan")}>
+              Manage subscription
+            </button>
+          </span>
+        </p>
+      )}
+      {user.role === "user" && (
+        <p className="notice notice--info" role="status" style={{ marginBottom: 20 }}>
+          <Icon name="info" />
+          <span>
+            You are on the free plan.
+            <button type="button" className="link-button" style={{ marginLeft: 8 }} onClick={() => goTo("plan")}>
+              Upgrade to Premium
+            </button>{" "}
+            for advanced analytics, reports and savings goals.
+          </span>
+        </p>
+      )}
+
       <div className="columns columns--stretch">
         <section className="hero" aria-label="Total balance">
           <StarPattern id="hero-pattern" />
@@ -106,7 +131,7 @@ export default function DashboardPage({ user, version, goTo }) {
                     className="segmented__option"
                     aria-pressed={days === range}
                     title={locked ? "Premium feature" : undefined}
-                    onClick={() => (locked ? goTo("premium") : setDays(range))}
+                    onClick={() => (locked ? goTo("plan") : setDays(range))}
                   >
                     {locked && <Icon name="lock" size={12} />}
                     {range} days
