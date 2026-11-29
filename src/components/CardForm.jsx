@@ -20,9 +20,40 @@ const INTERVAL_LABEL = { monthly: "Premium monthly", yearly: "Premium yearly" };
 function groupDigits(value) {
   return value.replace(/\D/g, "").slice(0, 19).replace(/(\d{4})(?=\d)/g, "$1 ");
 }
-function formatExpiry(value) {
-  const digits = value.replace(/\D/g, "").slice(0, 4);
-  return digits.length > 2 ? digits.slice(0, 2) + "/" + digits.slice(2) : digits;
+// Expiry typed or pasted as MM/YY: the "/" appears by itself after the month, a month written with
+// one digit ("5", "1/30") becomes "05" / "01", and Backspace deletes normally. `deleting` comes
+// from the browser (Backspace / Delete), so fast typing and pasting work too.
+export function formatExpiry(next, deleting = false) {
+  const text = next.replace(/[^\d/]/g, "");
+  const slash = text.indexOf("/");
+  let month;
+  let year;
+  if (slash >= 0) {
+    month = text.slice(0, slash).replace(/\//g, "");
+    year = text.slice(slash + 1).replace(/\//g, "");
+    if (month.length === 1) month = "0" + month;
+  } else if (/^[2-9]/.test(text)) {
+    month = "0" + text[0]; // no month starts with 2 to 9
+    year = text.slice(1);
+  } else {
+    month = text.slice(0, 2);
+    year = text.slice(2);
+  }
+  month = month.slice(0, 2);
+  year = year.slice(0, 2);
+  if (year) return month + "/" + year;
+  return month.length === 2 && (!deleting || slash >= 0) ? month + "/" : month;
+}
+
+/** A message when a complete MM/YY can't be right (bad month, or already past), else "". */
+export function expiryProblem(expiry, now = new Date()) {
+  const match = /^(\d{2})\/(\d{2})$/.exec(expiry);
+  if (!match) return "";
+  const month = Number(match[1]);
+  const year = 2000 + Number(match[2]);
+  if (month < 1 || month > 12) return "The month must be from 01 to 12.";
+  if (new Date(year, month, 0, 23, 59, 59) < now) return "This card expired in " + match[1] + "/" + year + ". Check the date on your card.";
+  return "";
 }
 function brandOf(number) {
   const digits = number.replace(/\D/g, "");
@@ -172,7 +203,8 @@ export function Checkout({ value, onChange, loggedIn = true, idPrefix = "card", 
         <div className="card-fields__row">
           <label className="field" htmlFor={idPrefix + "-exp"}>
             Expiration date
-            <input id={idPrefix + "-exp"} className="input num" inputMode="numeric" autoComplete="cc-exp" value={value.card.expiry} onChange={(e) => setCard("expiry", formatExpiry(e.target.value))} placeholder="MM/YY" />
+            <input id={idPrefix + "-exp"} className="input num" inputMode="numeric" autoComplete="cc-exp" value={value.card.expiry} onChange={(e) => setCard("expiry", formatExpiry(e.target.value, String(e.nativeEvent.inputType || "").startsWith("delete")))} placeholder="MM/YY" aria-invalid={expiryProblem(value.card.expiry) ? "true" : "false"} maxLength={5} />
+            {expiryProblem(value.card.expiry) && <span className="field-error">{expiryProblem(value.card.expiry)}</span>}
           </label>
           <label className="field" htmlFor={idPrefix + "-cvc"}>
             CVV

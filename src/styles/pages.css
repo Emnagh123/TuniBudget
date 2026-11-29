@@ -1159,3 +1159,14 @@
 .admin__payer {
   min-width: 200px;
 }
+
+/* A short error under one field (e.g. an expired card date) */
+.field-error {
+  color: var(--red-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.input[aria-invalid="true"] {
+  border-color: var(--red);
+}
